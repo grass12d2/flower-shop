@@ -1,6 +1,8 @@
-// Маршруты покупателя
+// Маршруты покупателя. Все ответы проходят через toPublicOrder:
+// персональные данные покупателю отдаются только в замаскированном виде (вариант 15).
 import { Router } from "express";
 import { z } from "zod";
+import { toPublicOrder } from "../mask.js";
 import { cancelOrder, createOrder, findByTrackingCode } from "../services/orders.js";
 
 export const ordersRouter = Router();
@@ -24,17 +26,17 @@ const codeSchema = z.string().regex(/^[A-Za-z0-9_-]{12}$/);
 ordersRouter.post("/", async (req, res) => {
   const input = newOrderSchema.parse(req.body); // при ошибке — ZodError → 400
   const order = await createOrder(input);
-  res.status(201).json(order);
+  res.status(201).json(toPublicOrder(order));
 });
 
 // GET /api/orders/:code — статус заказа по коду отслеживания
 ordersRouter.get("/:code", async (req, res) => {
-  res.json(await findByTrackingCode(codeSchema.parse(req.params.code)));
+  res.json(toPublicOrder(await findByTrackingCode(codeSchema.parse(req.params.code))));
 });
 
 // POST /api/orders/:code/cancel — покупатель отменяет заказ, пока он в очереди
 ordersRouter.post("/:code/cancel", async (req, res) => {
   const order = await findByTrackingCode(codeSchema.parse(req.params.code));
   await cancelOrder(order.id, true);
-  res.json(await findByTrackingCode(order.trackingCode));
+  res.json(toPublicOrder(await findByTrackingCode(order.trackingCode)));
 });

@@ -96,3 +96,10 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "method": "CARD" }
+
+### 15. Вариант 15: заказ глазами покупателя — телефон и адрес замаскированы
+GET {{base}}/orders/{{code}}
+
+### 16. Вариант 15: тот же заказ глазами сотрудника — полные данные
+GET {{base}}/staff/orders
+Authorization: Bearer {{token}}

@@ -69,6 +69,10 @@ export default function Track() {
           <li key={i.id}>{i.flower.emoji} {i.flower.name} × {i.quantity} — {rub(i.price * i.quantity)}</li>
         ))}
       </ul>
+      {/* Персональные данные приходят с сервера уже замаскированными (вариант 15) */}
+      <p>Получатель: {order.customerName}, {order.phone}<br />Адрес: {order.address}</p>
+      <p className="muted"><small>🔒 Телефон и адрес показаны частично: страницу заказа открывает любой, у кого есть код.
+        Полные данные видит только сотрудник магазина.</small></p>
       <p>К оплате при получении: <b>{rub(order.total)}</b></p>
       {order.payment && <p>Оплачено: {rub(order.payment.amount)} ({order.payment.method === 'CASH' ? 'наличные' : 'карта'})</p>}
       {order.status === 'NEW' && <button className="secondary" onClick={cancel}>Отменить заказ</button>}

@@ -25,7 +25,7 @@ export interface Order {
   customerName: string
   phone: string
   address: string
-  comment: string | null
+  comment: string | null // покупателю не возвращается (null), виден только сотруднику
   status: OrderStatus
   total: number
   createdAt: string
