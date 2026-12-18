@@ -1,0 +1,16 @@
+# Журналы
+logs
+*.log
+npm-debug.log*
+
+# Зависимости и результаты сборки
+node_modules
+dist
+dist-ssr
+*.local
+
+# Служебные файлы редакторов и ОС
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
