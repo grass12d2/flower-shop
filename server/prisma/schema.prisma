@@ -1,0 +1,79 @@
+// Схема данных магазина цветов.
+// После изменения файла выполните: npx prisma migrate dev --name <что_изменили>
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Жизненный цикл заказа (оплата — после доставки)
+enum OrderStatus {
+  NEW        // в очереди, ждёт флориста
+  ASSEMBLING // флорист собирает букет
+  DELIVERING // курьер в пути
+  DELIVERED  // вручён, ждёт оплаты
+  PAID       // оплачен — заказ завершён
+  CANCELLED  // отменён
+}
+
+enum PaymentMethod {
+  CASH // наличными курьеру
+  CARD // картой через терминал курьера
+}
+
+model Flower {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique
+  description String
+  emoji       String      @default("💐")
+  price       Int         // цена за штуку, целые рубли
+  stock       Int         // остаток на складе, шт.
+  items       OrderItem[]
+
+  @@map("flowers")
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  trackingCode String      @unique @map("tracking_code") // код для покупателя
+  customerName String      @map("customer_name")
+  phone        String
+  address      String
+  comment      String?
+  status       OrderStatus @default(NEW)
+  total        Int         // сумма к оплате, рассчитана сервером
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  items        OrderItem[]
+  payment      Payment?
+
+  @@index([status, id]) // быстрый поиск «самого старого заказа в статусе NEW»
+  @@map("orders")
+}
+
+model OrderItem {
+  id       Int    @id @default(autoincrement())
+  orderId  Int    @map("order_id")
+  flowerId Int    @map("flower_id")
+  quantity Int
+  price    Int    // цена на момент заказа
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  flower   Flower @relation(fields: [flowerId], references: [id])
+
+  @@map("order_items")
+}
+
+model Payment {
+  id      Int           @id @default(autoincrement())
+  orderId Int           @unique @map("order_id") // не более одной оплаты на заказ
+  amount  Int
+  method  PaymentMethod
+  paidAt  DateTime      @default(now()) @map("paid_at")
+  order   Order         @relation(fields: [orderId], references: [id])
+
+  @@map("payments")
+}
