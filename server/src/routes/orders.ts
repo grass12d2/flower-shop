@@ -1,7 +1,7 @@
 // Маршруты покупателя
 import { Router } from "express";
 import { z } from "zod";
-import { createOrder, findByTrackingCode } from "../services/orders.js";
+import { cancelOrder, createOrder, findByTrackingCode } from "../services/orders.js";
 
 export const ordersRouter = Router();
 
@@ -30,4 +30,11 @@ ordersRouter.post("/", async (req, res) => {
 // GET /api/orders/:code — статус заказа по коду отслеживания
 ordersRouter.get("/:code", async (req, res) => {
   res.json(await findByTrackingCode(codeSchema.parse(req.params.code)));
+});
+
+// POST /api/orders/:code/cancel — покупатель отменяет заказ, пока он в очереди
+ordersRouter.post("/:code/cancel", async (req, res) => {
+  const order = await findByTrackingCode(codeSchema.parse(req.params.code));
+  await cancelOrder(order.id, true);
+  res.json(await findByTrackingCode(order.trackingCode));
 });

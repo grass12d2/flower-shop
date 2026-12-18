@@ -6,6 +6,7 @@ import { prisma } from "./db.js";
 import { errorHandler } from "./errors.js";
 import { flowersRouter } from "./routes/flowers.js";
 import { ordersRouter } from "./routes/orders.js";
+import { staffRouter } from "./routes/staff.js";
 
 z.config(z.locales.ru()); // сообщения zod об ошибках — на русском
 
@@ -16,6 +17,7 @@ app.use(express.json({ limit: "20kb" })); // разбор JSON; слишком �
 app.get("/api/health", (_req, res) => { res.json({ ok: true }); });
 app.use("/api/flowers", flowersRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/staff", staffRouter);
 app.use("/api", (_req, res) => { res.status(404).json({ error: "Нет такого адреса API" }); });
 app.use(errorHandler); // обработчик ошибок подключается последним
 
