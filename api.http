@@ -1,0 +1,98 @@
+# Запросы к API магазина цветов для HTTP Client WebStorm.
+# Запуск запроса: значок ▶ слева от строки с методом.
+# Укажите здесь свой STAFF_TOKEN из server/.env:
+@base = http://localhost:3000/api
+@token = change-me-to-a-long-random-string
+
+### 1. Проверка работы сервера
+GET {{base}}/health
+
+### 2. Каталог
+GET {{base}}/flowers
+
+### 3. Оформить заказ (код и номер заказа запоминаются для следующих запросов)
+POST {{base}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Анна",
+  "phone": "+7 900 123-45-67",
+  "address": "Санкт-Петербург, ул. Садовая, 5",
+  "items": [
+    { "flowerId": 1, "quantity": 5 },
+    { "flowerId": 2, "quantity": 3 }
+  ]
+}
+
+> {%
+  client.global.set("code", response.body.trackingCode);
+  client.global.set("id", response.body.id);
+%}
+
+### 4. Попытка подменить цену (поле price должно игнорироваться)
+POST {{base}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Хакер",
+  "phone": "+7 900 000-00-00",
+  "address": "ул. Тестовая, 1",
+  "total": 1,
+  "items": [{ "flowerId": 1, "quantity": 10, "price": 1 }]
+}
+
+### 5. Некорректные данные → 400
+POST {{base}}/orders
+Content-Type: application/json
+
+{ "customerName": "", "phone": "abc", "address": "", "items": [{ "flowerId": 1, "quantity": -5 }] }
+
+### 6. Больше, чем есть на складе → 409
+POST {{base}}/orders
+Content-Type: application/json
+
+{ "customerName": "Иван", "phone": "+7 900 111-11-11", "address": "ул. Мира, 2", "items": [{ "flowerId": 8, "quantity": 100 }] }
+
+### 7. Заказ по коду отслеживания
+GET {{base}}/orders/{{code}}
+
+### 8. Панель сотрудника без токена → 401
+GET {{base}}/staff/orders
+
+### 9. Очередь и активные заказы
+GET {{base}}/staff/orders
+Authorization: Bearer {{token}}
+
+### 10. Взять следующий заказ из очереди
+# Выдаётся самый старый заказ. Если в очереди есть заказы раньше вашего,
+# повторяйте запрос, пока в ответе не будет id вашего заказа.
+POST {{base}}/staff/queue/next
+Authorization: Bearer {{token}}
+
+### 11. Передать курьеру
+POST {{base}}/staff/orders/{{id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "DELIVERING" }
+
+### 12. Отметить доставку
+POST {{base}}/staff/orders/{{id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "DELIVERED" }
+
+### 13. Принять оплату
+POST {{base}}/staff/orders/{{id}}/payment
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "method": "CASH" }
+
+### 14. Повторная оплата → 409
+POST {{base}}/staff/orders/{{id}}/payment
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "method": "CARD" }

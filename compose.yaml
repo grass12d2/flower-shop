@@ -1,0 +1,42 @@
+# Docker Compose для магазина цветов.
+#   Только база данных (разработка):  docker compose up -d db
+#   Всё приложение целиком:            docker compose up -d --build
+#   Остановить:                        docker compose down
+#   Остановить и удалить данные БД:    docker compose down -v
+name: flower-shop
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: flowers
+      POSTGRES_PASSWORD: flowers
+      POSTGRES_DB: flowers
+    ports:
+      - "127.0.0.1:5432:5432"   # доступ только с этого компьютера
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # данные переживают перезапуск контейнера
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowers -d flowers"]
+      interval: 2s
+      retries: 15
+
+  server:
+    build: ./server
+    environment:
+      # внутри сети Docker база доступна по имени сервиса: db
+      DATABASE_URL: postgresql://flowers:flowers@db:5432/flowers
+      STAFF_TOKEN: ${STAFF_TOKEN:-docker-staff-token-change-me}
+    depends_on:
+      db:
+        condition: service_healthy   # ждать, пока PostgreSQL примет подключения
+
+  web:
+    build: ./client
+    ports:
+      - "127.0.0.1:8080:80"   # приложение: http://localhost:8080
+    depends_on:
+      - server
+
+volumes:
+  pgdata:

@@ -1,0 +1,16 @@
+# Зависимости и результаты сборки
+node_modules/
+dist/
+
+# Код, сгенерированный Prisma (создаётся командой prisma generate)
+server/src/generated/
+
+# Секреты: файл .env никогда не попадает в репозиторий
+.env
+!.env.example
+
+# Служебные файлы редакторов и ОС
+.idea/
+.vscode/
+.DS_Store
+*.log
